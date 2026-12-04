@@ -1,4 +1,4 @@
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeRaw from 'rehype-raw';
@@ -10,22 +10,24 @@ import { cn } from '@/lib/utils';
 import 'highlight.js/styles/github.css';
 import 'katex/dist/katex.min.css';
 
+const markdownComponents = {
+    code: CodeBlock,
+    pre: PreBlock,
+    img: ({ src, alt, title }) => <ImagePreview src={src} alt={alt} title={title} />,
+    table: ({ node: _node, ...props }) => (
+        <div className="max-w-full overflow-x-auto">
+            <table {...props} />
+        </div>
+    ),
+} satisfies Components;
+
 export function MarkdownContent({ content, className }: { content: string; className?: string }) {
     return (
         <div className={cn('paper-prose prose max-w-none dark:prose-invert', className)}>
             <ReactMarkdown
                 remarkPlugins={[remarkGfm, remarkMath]}
                 rehypePlugins={[rehypeRaw, rehypeHighlight, rehypeKatex]}
-                components={{
-                    code: CodeBlock,
-                    pre: PreBlock,
-                    img: ({ src, alt, title }) => <ImagePreview src={src} alt={alt} title={title} />,
-                    table: ({ node: _node, ...props }) => (
-                        <div className="max-w-full overflow-x-auto">
-                            <table {...props} />
-                        </div>
-                    ),
-                }}
+                components={markdownComponents}
             >
                 {content}
             </ReactMarkdown>
