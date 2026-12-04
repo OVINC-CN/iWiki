@@ -1,10 +1,9 @@
 import type React from 'react';
 import { Link } from 'react-router';
-import { motion } from 'framer-motion';
 import { useApp } from '@/contexts/useApp';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { pagePaths } from '@/routes';
 import { Button } from '@/components/ui/button';
-import { ShieldX } from 'lucide-react';
 
 export const Forbidden: React.FC = () => {
     const { login } = useApp();
@@ -12,34 +11,23 @@ export const Forbidden: React.FC = () => {
     useDocumentTitle('访问被拒绝');
 
     return (
-        <div className="flex items-center justify-center min-h-[calc(100vh-8rem)]">
-            <motion.div
-                className="text-center space-y-6 px-4"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-            >
-                <div className="flex justify-center">
-                    <div className="rounded-full bg-destructive/10 p-6">
-                        <ShieldX className="h-16 w-16 text-destructive" />
-                    </div>
-                </div>
+        <div className="flex min-h-screen items-center justify-center px-6 py-12">
+            <div className="w-full max-w-sm space-y-6 text-center">
+                <p className="text-5xl font-bold tabular-nums tracking-tight text-foreground">403</p>
+                <div aria-hidden className="mx-auto h-px w-10 bg-foreground/25" />
                 <div className="space-y-2">
-                    <h1 className="text-6xl font-bold text-foreground">403</h1>
-                    <h2 className="text-xl font-semibold text-foreground">
-                        访问被拒绝
-                    </h2>
-                    <p className="text-muted-foreground max-w-md mx-auto">
+                    <h1 className="text-lg font-semibold text-foreground">访问被拒绝</h1>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
                         您没有权限访问此页面。
                     </p>
                 </div>
-                <div className="flex items-center justify-center gap-4">
+                <div className="flex items-center justify-center gap-4 pt-2">
                     <Button asChild variant="outline">
-                        <Link to="/">返回首页</Link>
+                        <Link to={pagePaths.home}>返回文章</Link>
                     </Button>
                     <Button onClick={login}>登录</Button>
                 </div>
-            </motion.div>
+            </div>
         </div>
     );
 };

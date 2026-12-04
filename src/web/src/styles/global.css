@@ -5,79 +5,96 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.985 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.577 0.2 255);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.577 0.2 255);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.577 0.2 255);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.125rem;
+  --font-paper: 'Source Han Serif SC', 'Noto Serif CJK SC', 'Songti SC', 'STSong', Georgia, 'Times New Roman', serif;
+  --font-mono-paper: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Monaco, Consolas, monospace;
+
+  /* 暖白纸面与墨色体系 */
+  --background: oklch(0.986 0.004 85);
+  --foreground: oklch(0.22 0.008 70);
+  --card: oklch(0.986 0.004 85);
+  --card-foreground: oklch(0.22 0.008 70);
+  --popover: oklch(0.994 0.002 85);
+  --popover-foreground: oklch(0.22 0.008 70);
+  --primary: oklch(0.385 0.062 246);
+  --primary-foreground: oklch(0.99 0.003 85);
+  --secondary: oklch(0.962 0.005 84);
+  --secondary-foreground: oklch(0.26 0.009 70);
+  --muted: oklch(0.964 0.004 84);
+  --muted-foreground: oklch(0.49 0.01 72);
+  --accent: oklch(0.952 0.005 84);
+  --accent-foreground: oklch(0.22 0.008 70);
+  --destructive: oklch(0.485 0.145 26);
+  --destructive-foreground: oklch(0.99 0.003 85);
+  --border: oklch(0.895 0.006 82);
+  --input: oklch(0.84 0.007 80);
+  --ring: oklch(0.385 0.062 246);
+
+  --chart-1: oklch(0.48 0.08 246);
+  --chart-2: oklch(0.5 0.07 162);
+  --chart-3: oklch(0.55 0.09 58);
+  --chart-4: oklch(0.52 0.11 26);
+  --chart-5: oklch(0.56 0.06 300);
+
+  --sidebar: oklch(0.986 0.004 85);
+  --sidebar-foreground: oklch(0.22 0.008 70);
+  --sidebar-primary: oklch(0.385 0.062 246);
+  --sidebar-primary-foreground: oklch(0.99 0.003 85);
+  --sidebar-accent: oklch(0.952 0.005 84);
+  --sidebar-accent-foreground: oklch(0.22 0.008 70);
+  --sidebar-border: oklch(0.895 0.006 82);
+  --sidebar-ring: oklch(0.385 0.062 246);
+
+  --paper-code-bg: oklch(0.964 0.004 84);
+  --paper-slip-shadow: 0 8px 24px -14px rgb(32 28 23 / 18%);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.68 0.2 255);
-  --primary-foreground: oklch(0.145 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.68 0.2 255);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.68 0.2 255);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: oklch(0.2 0.01 72);
+  --foreground: oklch(0.91 0.01 84);
+  --card: oklch(0.2 0.01 72);
+  --card-foreground: oklch(0.91 0.01 84);
+  --popover: oklch(0.235 0.011 72);
+  --popover-foreground: oklch(0.91 0.01 84);
+  --primary: oklch(0.72 0.07 240);
+  --primary-foreground: oklch(0.19 0.01 72);
+  --secondary: oklch(0.265 0.011 74);
+  --secondary-foreground: oklch(0.89 0.01 84);
+  --muted: oklch(0.26 0.011 74);
+  --muted-foreground: oklch(0.68 0.012 78);
+  --accent: oklch(0.29 0.012 74);
+  --accent-foreground: oklch(0.91 0.01 84);
+  --destructive: oklch(0.64 0.15 25);
+  --destructive-foreground: oklch(0.97 0.008 84);
+  --border: oklch(0.33 0.012 74);
+  --input: oklch(0.38 0.013 74);
+  --ring: oklch(0.72 0.07 240);
+
+  --chart-1: oklch(0.68 0.08 240);
+  --chart-2: oklch(0.68 0.07 162);
+  --chart-3: oklch(0.72 0.09 65);
+  --chart-4: oklch(0.68 0.11 26);
+  --chart-5: oklch(0.7 0.07 300);
+
+  --sidebar: oklch(0.2 0.01 72);
+  --sidebar-foreground: oklch(0.91 0.01 84);
+  --sidebar-primary: oklch(0.72 0.07 240);
+  --sidebar-primary-foreground: oklch(0.19 0.01 72);
+  --sidebar-accent: oklch(0.29 0.012 74);
+  --sidebar-accent-foreground: oklch(0.91 0.01 84);
+  --sidebar-border: oklch(0.33 0.012 74);
+  --sidebar-ring: oklch(0.72 0.07 240);
+
+  --paper-code-bg: oklch(0.245 0.011 72);
+  --paper-slip-shadow: 0 10px 28px -12px rgb(0 0 0 / 48%);
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xs: 1px;
+  --radius-sm: var(--radius);
+  --radius-md: calc(var(--radius) + 2px);
+  --radius-lg: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 6px);
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
@@ -96,6 +113,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -116,15 +134,49 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring/40;
   }
+
+  html {
+    background-color: var(--background);
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-family: var(--font-paper);
+    font-feature-settings: "kern" 1, "liga" 1;
+    text-rendering: optimizeLegibility;
   }
+
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--font-mono-paper);
+  }
+
+  ::selection {
+    background-color: color-mix(in oklch, var(--primary) 16%, transparent);
+    color: var(--foreground);
+  }
+
   #root {
     @apply min-h-screen flex flex-col;
   }
+}
+
+/* 书刊双线栏眉 */
+.paper-rule-double {
+  border-top: 2px solid color-mix(in oklch, var(--foreground) 72%, transparent);
+  border-bottom: 1px solid color-mix(in oklch, var(--foreground) 22%, transparent);
+  height: 5px;
+}
+
+/* 静谧浮笺（仅用于下拉与弹窗） */
+.paper-slip {
+  background-color: var(--popover);
+  border: 1px solid color-mix(in oklch, var(--foreground) 18%, transparent);
+  box-shadow: var(--paper-slip-shadow);
 }
 
 /* KaTeX 公式滚动 */
@@ -137,7 +189,10 @@
 .mermaid {
   display: flex;
   justify-content: center;
-  margin: 1.5rem 0;
+  margin: 2rem 0;
+  padding: 1rem 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 .mermaid svg {
@@ -145,58 +200,174 @@
   height: auto;
 }
 
-/* 自定义滚动条 */
+/* 极简纸边滚动条 */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-background;
+  background-color: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-border rounded;
+  background-color: color-mix(in oklch, var(--foreground) 18%, transparent);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-muted-foreground;
+  background-color: color-mix(in oklch, var(--foreground) 34%, transparent);
 }
 
-/* 正文排版 */
-.prose :where(pre):not(:where([class~="not-prose"],[class~="not-prose"] *)) {
-  background-color: var(--color-gray-100);
-  color: #24292e;
+/* 书页正文排版 */
+.paper-prose {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-lead: var(--muted-foreground);
+  --tw-prose-links: var(--primary);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: color-mix(in oklch, var(--foreground) 42%, transparent);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: color-mix(in oklch, var(--foreground) 78%, transparent);
+  --tw-prose-quote-borders: color-mix(in oklch, var(--foreground) 28%, transparent);
+  --tw-prose-captions: var(--muted-foreground);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-pre-code: var(--foreground);
+  --tw-prose-pre-bg: var(--paper-code-bg);
+  --tw-prose-th-borders: color-mix(in oklch, var(--foreground) 45%, transparent);
+  --tw-prose-td-borders: color-mix(in oklch, var(--border) 85%, transparent);
+  font-size: 1.0625rem;
+  line-height: 1.95;
+  letter-spacing: 0.015em;
 }
 
-.prose :where(code):not(:where([class~="not-prose"],[class~="not-prose"] *))::before,
-.prose :where(code):not(:where([class~="not-prose"],[class~="not-prose"] *))::after {
+.paper-prose :where(p):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  margin-top: 1.3em;
+  margin-bottom: 1.3em;
+}
+
+.paper-prose :where(h1, h2, h3, h4):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  font-weight: 700;
+  letter-spacing: 0;
+  scroll-margin-top: 3rem;
+}
+
+.paper-prose :where(h2):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  margin-top: 2.4em;
+  margin-bottom: 0.85em;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.paper-prose :where(h3):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  margin-top: 1.9em;
+  margin-bottom: 0.65em;
+}
+
+.paper-prose :where(a):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklch, var(--primary) 35%, transparent);
+  text-underline-offset: 0.25em;
+  transition: color 120ms ease, text-decoration-color 120ms ease;
+}
+
+.paper-prose :where(a):not(:where([class~="not-prose"], [class~="not-prose"] *)):hover {
+  text-decoration-color: var(--primary);
+}
+
+/* 书页引用：仅左侧细墨线，去灰底盒子 */
+.paper-prose :where(blockquote):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  font-style: normal;
+  background-color: transparent;
+  border-inline-start-width: 2px;
+  border-inline-start-color: color-mix(in oklch, var(--foreground) 30%, transparent);
+  padding: 0.1rem 0 0.1rem 1.25rem;
+  margin: 1.75rem 0;
+  color: color-mix(in oklch, var(--foreground) 76%, transparent);
+}
+
+.paper-prose :where(blockquote p:first-of-type):not(:where([class~="not-prose"], [class~="not-prose"] *))::before,
+.paper-prose :where(blockquote p:last-of-type):not(:where([class~="not-prose"], [class~="not-prose"] *))::after {
+  content: none;
+}
+
+/* 代码区：上下细线浅墨纸带，弱化容器感 */
+.paper-prose :where(pre):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  background-color: var(--paper-code-bg);
+  color: var(--foreground);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-left: 0;
+  border-right: 0;
+  border-radius: 0;
+  padding: 0.9rem 1.1rem;
+  margin: 1.75rem 0;
+  line-height: 1.65;
+}
+
+.paper-prose :where(code):not(:where([class~="not-prose"], [class~="not-prose"] *))::before,
+.paper-prose :where(code):not(:where([class~="not-prose"], [class~="not-prose"] *))::after {
   content: "";
 }
 
-.prose :where(code):not(:where([class~="not-prose"],[class~="not-prose"] *)) {
-  background-color: var(--muted);
-  padding: 0.2em 0.4em;
-  border-radius: 0.25rem;
+.paper-prose :where(code):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  background-color: var(--paper-code-bg);
+  padding: 0.1em 0.35em;
+  border-radius: 2px;
+  font-size: 0.86em;
   font-weight: 400;
 }
 
-.prose pre code {
+.paper-prose pre code {
   background-color: transparent !important;
   padding: 0 !important;
   border-radius: 0 !important;
+  font-size: 0.86rem !important;
   color: inherit !important;
 }
 
-/* 首页背景浮动效果 */
-@keyframes float {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-  }
-  33% {
-    transform: translate(30px, -30px) scale(1.1);
-  }
-  66% {
-    transform: translate(-20px, 20px) scale(0.9);
-  }
+/* 三线表（Booktabs 风格）：仅保留水平线 */
+.paper-prose :where(table):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  border-top: 1.5px solid color-mix(in oklch, var(--foreground) 60%, transparent);
+  border-bottom: 1.5px solid color-mix(in oklch, var(--foreground) 60%, transparent);
+}
+
+.paper-prose :where(thead):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  border-bottom: 1px solid color-mix(in oklch, var(--foreground) 38%, transparent);
+}
+
+.paper-prose :where(th, td):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  padding: 0.6rem 0.9rem;
+  border-left: 0;
+  border-right: 0;
+}
+
+.paper-prose :where(tbody tr):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  border-bottom: 1px solid color-mix(in oklch, var(--border) 75%, transparent);
+}
+
+.paper-prose :where(tbody tr:last-child):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  border-bottom: 0;
+}
+
+/* 书刊分隔符 */
+.paper-prose :where(hr):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  border: 0;
+  height: 1px;
+  background-color: transparent;
+  text-align: center;
+  margin: 2.75rem 0;
+  overflow: visible;
+}
+
+.paper-prose :where(hr):not(:where([class~="not-prose"], [class~="not-prose"] *))::after {
+  content: "·   ·   ·";
+  display: inline-block;
+  position: relative;
+  top: -0.75em;
+  color: var(--muted-foreground);
+  letter-spacing: 0.2em;
+  font-size: 0.875rem;
 }

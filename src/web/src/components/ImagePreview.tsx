@@ -1,14 +1,14 @@
-import React, { useState, useCallback } from 'react';
-import { X, ZoomIn, ZoomOut } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import type React from 'react';
+import { useState, useCallback } from 'react';
 import { Dialog, DialogPortal, DialogOverlay } from '@/components/ui/dialog';
 
 interface ImagePreviewProps {
     src?: string;
     alt?: string;
+    title?: string;
 }
 
-export const ImagePreview: React.FC<ImagePreviewProps> = ({ src, alt, ...props }) => {
+export const ImagePreview: React.FC<ImagePreviewProps> = ({ src, alt, title, ...props }) => {
     const [open, setOpen] = useState(false);
     const [scale, setScale] = useState(1);
 
@@ -38,56 +38,54 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ src, alt, ...props }
             <img
                 src={src}
                 alt={alt || ''}
-                className="cursor-zoom-in rounded-lg transition-transform hover:scale-[1.02]"
+                title={title}
+                className="cursor-zoom-in"
                 onClick={() => setOpen(true)}
                 {...props}
             />
             <Dialog open={open} onOpenChange={handleClose}>
                 <DialogPortal>
-                    <DialogOverlay className="bg-black/80" />
+                    <DialogOverlay className="bg-[#1b1814]/88" />
                     <div className="fixed inset-0 z-50 flex items-center justify-center">
-                        <div className="absolute top-4 right-4 flex items-center gap-2 z-50">
-                            <Button
-                                variant="secondary"
-                                size="icon"
-                                className="h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 text-white"
+                        <div className="absolute right-6 top-5 z-50 flex items-center gap-4 text-xs text-[#f5f0e6]/85">
+                            <button
+                                type="button"
                                 onClick={handleZoomOut}
+                                className="cursor-pointer transition-colors duration-100 hover:text-[#f5f0e6]"
                             >
-                                <ZoomOut className="h-5 w-5" />
-                            </Button>
-                            <Button
-                                variant="secondary"
-                                size="icon"
-                                className="h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 text-white"
+                                缩小
+                            </button>
+                            <button
+                                type="button"
                                 onClick={handleReset}
+                                className="cursor-pointer tabular-nums transition-colors duration-100 hover:text-[#f5f0e6]"
                             >
-                                <span className="text-sm font-medium">{Math.round(scale * 100)}%</span>
-                            </Button>
-                            <Button
-                                variant="secondary"
-                                size="icon"
-                                className="h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 text-white"
+                                {Math.round(scale * 100)}%
+                            </button>
+                            <button
+                                type="button"
                                 onClick={handleZoomIn}
+                                className="cursor-pointer transition-colors duration-100 hover:text-[#f5f0e6]"
                             >
-                                <ZoomIn className="h-5 w-5" />
-                            </Button>
-                            <Button
-                                variant="secondary"
-                                size="icon"
-                                className="h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 text-white"
+                                放大
+                            </button>
+                            <span aria-hidden className="text-[#f5f0e6]/30">|</span>
+                            <button
+                                type="button"
                                 onClick={handleClose}
+                                className="cursor-pointer transition-colors duration-100 hover:text-[#f5f0e6]"
                             >
-                                <X className="h-5 w-5" />
-                            </Button>
+                                关闭
+                            </button>
                         </div>
                         <div
-                            className="max-w-[90vw] max-h-[90vh] overflow-auto"
+                            className="max-h-[88vh] max-w-[90vw] overflow-auto"
                             onClick={handleClose}
                         >
                             <img
                                 src={src}
                                 alt={alt || ''}
-                                className="max-w-none transition-transform duration-200"
+                                className="max-w-none"
                                 style={{ transform: `scale(${scale})`, transformOrigin: 'center center' }}
                                 onClick={(e) => e.stopPropagation()}
                             />

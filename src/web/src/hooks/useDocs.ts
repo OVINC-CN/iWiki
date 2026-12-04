@@ -1,44 +1,97 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { getDocs, getBoundTags } from '@/api';
 import type { DocList, TagInfo } from '@/types';
 
 interface UseDocsParams {
-  page?: number;
-  size?: number;
-  tags?: string[];
-  keywords?: string;
+    size?: number;
+    tags?: string[];
+    keywords?: string;
 }
 
-export const useDocs = (params: UseDocsParams = {}) => {
+export const useDocs = ({ size = 12, tags, keywords }: UseDocsParams = {}) => {
     const [docs, setDocs] = useState<DocList[]>([]);
     const [total, setTotal] = useState(0);
     const [loading, setLoading] = useState(true);
+    const [loadingMore, setLoadingMore] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [exhausted, setExhausted] = useState(false);
 
-    const fetchDocs = useCallback(async () => {
-        try {
+    const pageRef = useRef(1);
+    const inFlightRef = useRef(false);
+    const requestSeqRef = useRef(0);
+
+    const tagsKey = JSON.stringify(tags ?? []);
+
+    const loadPage = useCallback(async (targetPage: number, reset: boolean) => {
+        if (!reset && inFlightRef.current) {
+            return;
+        }
+
+        requestSeqRef.current += 1;
+        const seq = requestSeqRef.current;
+        inFlightRef.current = true;
+        setError(null);
+        if (reset) {
             setLoading(true);
-            setError(null);
+            setLoadingMore(false);
+            setExhausted(false);
+        } else {
+            setLoadingMore(true);
+        }
+
+        try {
+            const parsedTags: string[] = JSON.parse(tagsKey);
             const response = await getDocs({
-                page: params.page || 1,
-                size: params.size || 10,
-                tags: params.tags,
-                keywords: params.keywords?.split(',').filter(Boolean),
+                page: targetPage,
+                size,
+                tags: parsedTags.length > 0 ? parsedTags : undefined,
+                keywords: keywords?.split(',').filter(Boolean),
             });
-            setDocs(response.data.data.results);
-            setTotal(response.data.data.total);
+
+            if (seq !== requestSeqRef.current) {
+                return;
+            }
+
+            const { results, total: nextTotal } = response.data.data;
+            pageRef.current = targetPage;
+            setTotal(nextTotal);
+            setExhausted(results.length < size);
+            setDocs((prev) => {
+                if (reset) {
+                    return results;
+                }
+                const existing = new Set(prev.map((item) => item.id));
+                const next = results.filter((item) => !existing.has(item.id));
+                return next.length > 0 ? [...prev, ...next] : prev;
+            });
         } catch (err) {
+            if (seq !== requestSeqRef.current) {
+                return;
+            }
             setError(err instanceof Error ? err.message : 'Failed to fetch documents');
         } finally {
-            setLoading(false);
+            if (seq === requestSeqRef.current) {
+                inFlightRef.current = false;
+                setLoading(false);
+                setLoadingMore(false);
+            }
         }
-    }, [params.page, params.size, params.tags, params.keywords]);
+    }, [size, tagsKey, keywords]);
 
     useEffect(() => {
-        fetchDocs();
-    }, [fetchDocs]);
+        pageRef.current = 1;
+        loadPage(1, true);
+    }, [loadPage]);
 
-    return { docs, total, loading, error, refetch: fetchDocs };
+    const hasMore = !exhausted && docs.length < total;
+
+    const loadMore = useCallback(() => {
+        if (hasMore && !inFlightRef.current) {
+            loadPage(pageRef.current + 1, false);
+        }
+    }, [hasMore, loadPage]);
+
+    return { docs, total, loading, loadingMore, hasMore, error, loadMore };
 };
 
 export const useBoundTags = () => {

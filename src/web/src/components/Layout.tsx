@@ -1,20 +1,15 @@
 import type React from 'react';
 import { Outlet } from 'react-router';
 import Header from './Header';
-import { Separator } from '@/components/ui/separator';
 
 export const Layout: React.FC = () => {
     return (
-        <>
+        <div className="mx-auto flex min-h-screen w-full max-w-[1200px] flex-col px-5 sm:px-8">
             <Header />
-            <main className="flex-1">
+            <main className="flex-1 py-4 sm:py-5">
                 <Outlet />
             </main>
-            <Separator />
-            <footer className="py-4 px-8 text-center text-muted-foreground text-sm">
-                <p>© {new Date().getFullYear()} iWiki 版权所有</p>
-            </footer>
-        </>
+        </div>
     );
 };
 
