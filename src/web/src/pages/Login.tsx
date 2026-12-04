@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Loader2, LogIn } from 'lucide-react';
 import { startOIDCLogin } from '@/api';
 import { AuthPage } from '@/components/AuthPage';
 import { Button } from '@/components/ui/button';
@@ -35,12 +34,14 @@ export const Login = () => {
 
     return (
         <AuthPage>
-            <div className="space-y-4">
-                {error && <p role="alert" className="text-center text-sm text-destructive">{error}</p>}
+            <div className="space-y-5">
+                {error && (
+                    <p role="alert" className="text-center text-sm text-destructive">
+                        {error}
+                    </p>
+                )}
                 <Button className="w-full" size="lg" disabled={pending} onClick={login}>
-                    {pending ? <Loader2 aria-hidden className="mr-2 h-4 w-4 animate-spin" /> :
-                        <LogIn aria-hidden className="mr-2 h-4 w-4" />}
-                    {pending ? '正在跳转...' : '继续登录'}
+                    {pending ? '正在跳转…' : '继续登录'}
                 </Button>
             </div>
         </AuthPage>

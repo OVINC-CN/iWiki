@@ -1,63 +1,35 @@
 import type React from 'react';
-import { useState, useCallback, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { useDocs, useBoundTags } from '@/hooks/useDocs';
 import { useApp } from '@/contexts/useApp';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { DocCard } from '@/components/DocCard';
-import { SkeletonCard } from '@/components/Loading';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Search, FileText, ChevronLeft, ChevronRight, Tag, X } from 'lucide-react';
+import { DocListItem } from '@/components/DocListItem';
+import { SkeletonListItem } from '@/components/Loading';
+import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 12;
 const TAG_PREFIX = 'tag:';
-const STORAGE_KEY = 'docsListSearch';
-
-const readSavedSearch = (): { page: number; tokens: string[] } => {
-    try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-            const params = new URLSearchParams(saved);
-            const page = Number(params.get('page')) || 1;
-            const q = params.get('q');
-            const tokens = q ? q.split(',').filter(Boolean) : [];
-            return { page, tokens };
-        }
-    } catch {}
-    return { page: 1, tokens: [] };
-};
 
 export const DocsList: React.FC = () => {
     const [searchParams, setSearchParams] = useSearchParams();
     const { features } = useApp();
+    const sentinelRef = useRef<HTMLDivElement>(null);
 
     useDocumentTitle('文章');
 
-    const hasUrlParams = searchParams.has('q') || searchParams.has('page') || searchParams.has('keywords') || searchParams.has('tags');
-
-    const [page, setPage] = useState(() => {
-        if (hasUrlParams) {
-            return Number(searchParams.get('page')) || 1;
-        }
-        return readSavedSearch().page;
-    });
     const [inputValue, setInputValue] = useState('');
     const [showDropdown, setShowDropdown] = useState(false);
 
     const [tokens, setTokens] = useState<string[]>(() => {
-        if (hasUrlParams) {
-            const q = searchParams.get('q');
-            if (q) {
-                return q.split(',').filter(Boolean);
-            }
-            // 读取独立的标签和关键词参数
-            const oldKeywords = searchParams.get('keywords')?.split(',').filter(Boolean) || [];
-            const oldTags = searchParams.get('tags')?.split(',').filter(Boolean).map((t) => `${TAG_PREFIX}${t}`) || [];
-            return [...oldKeywords, ...oldTags];
+        const q = searchParams.get('q');
+        if (q) {
+            return q.split(',').filter(Boolean);
         }
-        return readSavedSearch().tokens;
+        // 读取独立的标签和关键词参数
+        const oldKeywords = searchParams.get('keywords')?.split(',').filter(Boolean) || [];
+        const oldTags = searchParams.get('tags')?.split(',').filter(Boolean).map((t) => `${TAG_PREFIX}${t}`) || [];
+        return [...oldKeywords, ...oldTags];
     });
 
     const parsedTokens = useMemo(() => {
@@ -80,8 +52,7 @@ export const DocsList: React.FC = () => {
         return parsedTokens.keywords.join(',');
     }, [parsedTokens.keywords]);
 
-    const { docs, total, loading } = useDocs({
-        page,
+    const { docs, loading, loadingMore, hasMore, error, loadMore } = useDocs({
         size: PAGE_SIZE,
         tags: parsedTokens.tags,
         keywords: processedKeywords,
@@ -89,23 +60,33 @@ export const DocsList: React.FC = () => {
 
     const { tags: boundTags } = useBoundTags();
 
-    const totalPages = Math.ceil(total / PAGE_SIZE);
-
-    useEffect(() => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, [page]);
-
     useEffect(() => {
         const params = new URLSearchParams();
-        if (page > 1) {
-            params.set('page', String(page));
-        }
         if (tokens.length > 0) {
             params.set('q', tokens.join(','));
         }
         setSearchParams(params, { replace: true });
-        localStorage.setItem(STORAGE_KEY, params.toString());
-    }, [page, tokens, setSearchParams]);
+    }, [tokens, setSearchParams]);
+
+    // 滚动接近列表底部时自动加载下一页
+    useEffect(() => {
+        const sentinel = sentinelRef.current;
+        if (!sentinel || !hasMore || loading || loadingMore || error) {
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((entry) => entry.isIntersecting)) {
+                    loadMore();
+                }
+            },
+            { rootMargin: '200px 0px' },
+        );
+
+        observer.observe(sentinel);
+        return () => observer.disconnect();
+    }, [hasMore, loading, loadingMore, error, loadMore]);
 
     const handleSearch = useCallback((e: React.FormEvent) => {
         e.preventDefault();
@@ -114,12 +95,21 @@ export const DocsList: React.FC = () => {
     const addToken = useCallback((token: string) => {
         setTokens((prev) => (prev.includes(token) ? prev : [...prev, token]));
         setInputValue('');
-        setPage(1);
     }, []);
 
     const removeToken = useCallback((token: string) => {
         setTokens((prev) => prev.filter((t) => t !== token));
-        setPage(1);
+    }, []);
+
+    const toggleTagToken = useCallback((tagName: string) => {
+        const token = `${TAG_PREFIX}${tagName}`;
+        setTokens((prev) => (prev.includes(token) ? prev.filter((t) => t !== token) : [...prev, token]));
+    }, []);
+
+    const clearFilters = useCallback(() => {
+        setTokens([]);
+        setInputValue('');
+        setShowDropdown(false);
     }, []);
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -132,7 +122,6 @@ export const DocsList: React.FC = () => {
             }
         } else if (e.key === 'Backspace' && !inputValue && tokens.length > 0) {
             setTokens((prev) => prev.slice(0, -1));
-            setPage(1);
         } else if (e.key === 'Escape') {
             setShowDropdown(false);
         }
@@ -147,217 +136,173 @@ export const DocsList: React.FC = () => {
         );
     }, [boundTags, parsedTokens.tags, inputValue]);
 
-    const renderPagination = () => {
-        if (totalPages <= 1) {
-            return null;
-        }
-
-        const pages = [];
-        const showPages = 5;
-        let startPage = Math.max(1, page - Math.floor(showPages / 2));
-        const endPage = Math.min(totalPages, startPage + showPages - 1);
-
-        if (endPage - startPage < showPages - 1) {
-            startPage = Math.max(1, endPage - showPages + 1);
-        }
-
-        for (let i = startPage; i <= endPage; i++) {
-            pages.push(i);
-        }
-
-        return (
-            <div className="flex items-center justify-center gap-1 mt-8">
-                <Button
-                    variant="outline"
-                    size="icon"
-                    disabled={page === 1}
-                    onClick={() => setPage(page - 1)}
-                >
-                    <ChevronLeft className="h-4 w-4" />
-                </Button>
-
-                {startPage > 1 && (
-                    <>
-                        <Button variant="outline" size="sm" onClick={() => setPage(1)}>
-              1
-                        </Button>
-                        {startPage > 2 && <span className="px-2 text-muted-foreground">...</span>}
-                    </>
-                )}
-
-                {pages.map((p) => (
-                    <Button
-                        key={p}
-                        variant={p === page ? 'default' : 'outline'}
-                        size="sm"
-                        onClick={() => setPage(p)}
-                    >
-                        {p}
-                    </Button>
-                ))}
-
-                {endPage < totalPages && (
-                    <>
-                        {endPage < totalPages - 1 && <span className="px-2 text-muted-foreground">...</span>}
-                        <Button variant="outline" size="sm" onClick={() => setPage(totalPages)}>
-                            {totalPages}
-                        </Button>
-                    </>
-                )}
-
-                <Button
-                    variant="outline"
-                    size="icon"
-                    disabled={page === totalPages}
-                    onClick={() => setPage(page + 1)}
-                >
-                    <ChevronRight className="h-4 w-4" />
-                </Button>
-            </div>
-        );
-    };
-
     return (
-        <div className="container mx-auto px-4 py-8">
-            <motion.div
-                className="space-y-6 mb-8"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-            >
-                {features?.doc_fuzzy_search && (
+        <div className="w-full">
+            {/* 划线检索与标签索引 */}
+            {features?.doc_fuzzy_search && (
+                <section aria-label="文章检索" className="mb-6 space-y-3">
                     <form onSubmit={handleSearch}>
                         <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-1" />
                             <div
-                                className="flex flex-wrap items-center gap-2 min-h-10 w-full rounded-md border border-input bg-background px-10 py-2 text-sm ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 cursor-text"
+                                className="flex min-h-9 w-full cursor-text flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-foreground/22 bg-transparent py-1.5 pr-12 text-sm transition-colors duration-100 focus-within:border-foreground"
                                 onClick={() => document.getElementById('search-input')?.focus()}
                             >
                                 {tokens.map((token) => {
                                     const isTag = token.startsWith(TAG_PREFIX);
+                                    const label = isTag ? `#${token.slice(TAG_PREFIX.length)}` : token;
                                     return (
-                                        <Badge key={token} variant={isTag ? 'default' : 'secondary'} className="gap-1">
-                                            {isTag && <Tag className="h-3 w-3" />}
-                                            {isTag ? token.slice(TAG_PREFIX.length) : token}
+                                        <span
+                                            key={token}
+                                            className="inline-flex items-center gap-1 border-b border-primary/45 text-sm text-primary"
+                                        >
+                                            <span>{label}</span>
                                             <button
                                                 type="button"
-                                                className="hover:text-destructive"
+                                                aria-label={`移除 ${label}`}
+                                                className="cursor-pointer text-muted-foreground transition-colors duration-100 hover:text-destructive"
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     removeToken(token);
                                                 }}
                                             >
-                                                <X className="h-3 w-3" />
+                                                ×
                                             </button>
-                                        </Badge>
+                                        </span>
                                     );
                                 })}
                                 <input
                                     id="search-input"
                                     type="text"
-                                    className="flex-1 min-w-[120px] bg-transparent outline-none placeholder:text-muted-foreground"
-                                    placeholder={tokens.length === 0 ? '搜索文章...' : ''}
+                                    className="min-w-[140px] flex-1 bg-transparent outline-none placeholder:text-muted-foreground/75"
+                                    placeholder={tokens.length === 0 ? '检索篇名、正文或标签…' : ''}
                                     value={inputValue}
                                     onChange={(e) => setInputValue(e.target.value)}
                                     onKeyDown={handleKeyDown}
                                     onFocus={() => setShowDropdown(true)}
                                 />
                             </div>
-                            {showDropdown && (
+
+                            {(tokens.length > 0 || inputValue) && (
+                                <button
+                                    type="button"
+                                    onClick={clearFilters}
+                                    className="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer text-xs text-muted-foreground transition-colors duration-100 hover:text-foreground"
+                                >
+                                    清除
+                                </button>
+                            )}
+
+                            {showDropdown && (inputValue.trim() || filteredTags.length > 0) && (
                                 <>
                                     <div className="fixed inset-0 z-10" onClick={() => setShowDropdown(false)} />
-                                    <div className="absolute top-full left-0 right-0 mt-1 max-h-64 overflow-auto rounded-md border bg-popover shadow-md z-50">
+                                    <div className="paper-slip absolute left-0 right-0 top-full z-50 mt-2 max-h-60 overflow-auto py-1">
                                         {inputValue.trim() && (
                                             <button
-                                                className="w-full px-3 py-2 text-left text-sm hover:bg-accent flex items-center gap-2"
+                                                type="button"
+                                                className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2 text-left text-sm text-foreground transition-colors duration-100 hover:bg-foreground/[0.05]"
                                                 onClick={() => {
                                                     addToken(inputValue.trim());
                                                     setShowDropdown(false);
                                                 }}
                                             >
-                                                <Search className="h-3.5 w-3.5 text-muted-foreground" />
-                                                搜索 &quot;{inputValue.trim()}&quot;
+                                                <span>检索 “{inputValue.trim()}”</span>
+                                                <span className="text-xs text-muted-foreground">回车</span>
                                             </button>
                                         )}
-                                        {filteredTags.length > 0 ? (
-                                            filteredTags.map((tag) => (
-                                                <button
-                                                    key={tag.id}
-                                                    className="w-full px-3 py-2 text-left text-sm hover:bg-accent flex items-center gap-2"
-                                                    onClick={() => {
-                                                        addToken(`${TAG_PREFIX}${tag.name}`);
-                                                        setShowDropdown(false);
-                                                    }}
-                                                >
-                                                    <Tag className="h-3.5 w-3.5 text-muted-foreground" />
-                                                    {tag.name}
-                                                </button>
-                                            ))
-                                        ) : (
-                                            !inputValue.trim() && (
-                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                    没有匹配的标签
-                                                </div>
-                                            )
-                                        )}
+                                        {filteredTags.map((tag) => (
+                                            <button
+                                                key={tag.id}
+                                                type="button"
+                                                className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-left text-sm text-foreground transition-colors duration-100 hover:bg-foreground/[0.05]"
+                                                onClick={() => {
+                                                    addToken(`${TAG_PREFIX}${tag.name}`);
+                                                    setShowDropdown(false);
+                                                }}
+                                            >
+                                                <span className="text-muted-foreground">#</span>
+                                                <span>{tag.name}</span>
+                                            </button>
+                                        ))}
                                     </div>
                                 </>
                             )}
                         </div>
                     </form>
-                )}
-            </motion.div>
 
-            <AnimatePresence mode="wait">
-                {loading ? (
-                    <motion.div
-                        key="loading"
-                        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                    >
-                        {Array(6)
-                            .fill(0)
-                            .map((_, i) => (
-                                // eslint-disable-next-line react/no-array-index-key
-                                <SkeletonCard key={i} />
-                            ))}
-                    </motion.div>
-                ) : docs.length > 0 ? (
-                    <motion.div
-                        key="docs"
-                        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                    >
-                        {docs.map((doc, index) => (
-                            <motion.div
-                                key={doc.id}
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.3, delay: index * 0.05 }}
-                            >
-                                <DocCard doc={doc} />
-                            </motion.div>
+                    {boundTags.length > 0 && (
+                        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs">
+                            <span className="text-muted-foreground/75">索引</span>
+                            {boundTags.slice(0, 12).map((tag) => {
+                                const selected = parsedTokens.tags.includes(tag.name);
+                                return (
+                                    <button
+                                        key={tag.id}
+                                        type="button"
+                                        onClick={() => toggleTagToken(tag.name)}
+                                        className={cn(
+                                            'cursor-pointer transition-colors duration-100',
+                                            selected
+                                                ? 'font-semibold text-primary underline decoration-primary/45 underline-offset-4'
+                                                : 'text-muted-foreground hover:text-foreground',
+                                        )}
+                                    >
+                                        #{tag.name}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+                </section>
+            )}
+
+            {/* 双栏报刊式文章目录 */}
+            {loading ? (
+                <ol className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-16">
+                    {Array(6)
+                        .fill(0)
+                        .map((_, i) => (
+                            // eslint-disable-next-line react/no-array-index-key
+                            <SkeletonListItem key={i} />
                         ))}
-                    </motion.div>
-                ) : (
-                    <motion.div
-                        key="empty"
-                        className="flex flex-col items-center justify-center py-20 text-center"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                    >
-                        <FileText className="h-16 w-16 text-muted-foreground mb-4" />
-                        <h3 className="text-lg font-semibold text-foreground mb-2">暂无文章</h3>
-                        <p className="text-muted-foreground">没有找到符合条件的文章</p>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+                </ol>
+            ) : docs.length > 0 ? (
+                <>
+                    <ol className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-16">
+                        {docs.map((doc) => (
+                            <DocListItem key={doc.id} doc={doc} />
+                        ))}
+                    </ol>
 
-            {renderPagination()}
+                    {/* 自动加载观察哨兵与状态 */}
+                    <div ref={sentinelRef} className="pt-8 text-center text-xs text-muted-foreground">
+                        {loadingMore ? (
+                            <span className="tracking-[0.12em]">加载中…</span>
+                        ) : error && hasMore ? (
+                            <button
+                                type="button"
+                                onClick={loadMore}
+                                className="cursor-pointer underline decoration-foreground/30 underline-offset-4 transition-colors duration-100 hover:text-foreground"
+                            >
+                                加载失败，点击重试
+                            </button>
+                        ) : null}
+                    </div>
+                </>
+            ) : (
+                <div className="py-20 text-center">
+                    <p className="text-base text-foreground">暂无文章</p>
+                    <p className="mt-2 text-sm text-muted-foreground">没有找到符合条件的文章</p>
+                    {tokens.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={clearFilters}
+                            className="mt-5 cursor-pointer text-sm text-primary underline decoration-primary/45 underline-offset-4 transition-colors duration-100 hover:decoration-primary"
+                        >
+                            清除筛选
+                        </button>
+                    )}
+                </div>
+            )}
         </div>
     );
 };

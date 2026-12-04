@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { Loader2 } from 'lucide-react';
 import { completeOIDCLogin } from '@/api';
 import { AuthPage } from '@/components/AuthPage';
 import { Button } from '@/components/ui/button';
@@ -42,16 +41,18 @@ export const LoginCallback = () => {
     return (
         <AuthPage>
             {error ? (
-                <div className="space-y-6">
-                    <p role="alert" className="text-center text-sm text-destructive">{error}</p>
+                <div className="space-y-5">
+                    <p role="alert" className="text-center text-sm text-destructive">
+                        {error}
+                    </p>
                     <Button asChild className="w-full">
                         <Link to={pagePaths.login}>重新登录</Link>
                     </Button>
                 </div>
             ) : (
-                <div role="status" aria-label="正在登录" className="flex justify-center text-primary">
-                    <Loader2 aria-hidden className="h-8 w-8 animate-spin" />
-                </div>
+                <p role="status" className="py-2 text-center text-sm tracking-[0.12em] text-muted-foreground">
+                    正在登录…
+                </p>
             )}
         </AuthPage>
     );

@@ -1,51 +1,40 @@
 import React, { useState, useCallback, useEffect, useRef, useId } from 'react';
-import { Check, Copy } from 'lucide-react';
 import mermaid from 'mermaid';
 import DOMPurify from 'dompurify';
-import { Button } from '@/components/ui/button';
 
-// Mermaid 主题配置
+// Mermaid 素雅纸墨主题配置
 mermaid.initialize({
     startOnLoad: false,
     theme: 'base',
     themeVariables: {
-        // 主色使用柔和蓝色
-        primaryColor: '#A2D2FF',
-        primaryTextColor: '#4A5568',
-        primaryBorderColor: '#89CFF0',
-        // 次色使用薄荷绿
-        secondaryColor: '#B5EAD7',
-        secondaryTextColor: '#4A5568',
-        secondaryBorderColor: '#98D8C8',
-        // 第三色使用淡紫色
-        tertiaryColor: '#C3B1E1',
-        tertiaryTextColor: '#4A5568',
-        tertiaryBorderColor: '#B8A9D9',
-        // 线条与文字
-        lineColor: '#94A3B8',
-        textColor: '#4A5568',
-        // 背景
-        mainBkg: '#F0F9FF',
-        // 流程图节点颜色
-        nodeBorder: '#89CFF0',
-        clusterBkg: '#F0FDF4',
-        clusterBorder: '#98D8C8',
-        // 时序图
-        actorBkg: '#E0E7FF',
-        actorBorder: '#C7D2FE',
-        actorTextColor: '#4A5568',
-        signalColor: '#94A3B8',
-        // 状态图
-        labelColor: '#4A5568',
-        // 饼图
-        pie1: '#A2D2FF',
-        pie2: '#B5EAD7',
-        pie3: '#C3B1E1',
-        pie4: '#A0E7E5',
-        pie5: '#B8C1EC',
-        pie6: '#98D8C8',
-        pie7: '#BDE0FE',
-        pie8: '#E0BBE4',
+        primaryColor: '#FBFAF7',
+        primaryTextColor: '#201C17',
+        primaryBorderColor: '#4E677D',
+        secondaryColor: '#F4F3EF',
+        secondaryTextColor: '#201C17',
+        secondaryBorderColor: '#6C7D6F',
+        tertiaryColor: '#F7F6F2',
+        tertiaryTextColor: '#201C17',
+        tertiaryBorderColor: '#967658',
+        lineColor: '#7A7064',
+        textColor: '#201C17',
+        mainBkg: '#FBFAF7',
+        nodeBorder: '#7A7064',
+        clusterBkg: '#F6F5F1',
+        clusterBorder: '#D5D2CA',
+        actorBkg: '#F4F3EF',
+        actorBorder: '#8B7F70',
+        actorTextColor: '#201C17',
+        signalColor: '#6B6257',
+        labelColor: '#201C17',
+        pie1: '#537088',
+        pie2: '#6B8570',
+        pie3: '#AA7E54',
+        pie4: '#96594B',
+        pie5: '#776D85',
+        pie6: '#8B7F70',
+        pie7: '#4E7576',
+        pie8: '#BC9F76',
     },
 });
 
@@ -91,9 +80,9 @@ const MermaidBlock: React.FC<MermaidBlockProps> = ({ code }) => {
 
     if (error) {
         return (
-            <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md">
-                <p className="text-sm text-red-600 dark:text-red-400">图表错误: {error}</p>
-                <pre className="mt-2 text-xs text-muted-foreground overflow-auto">{code}</pre>
+            <div className="my-6 border-l-2 border-destructive pl-4">
+                <p className="text-sm text-destructive">图表错误: {error}</p>
+                <pre className="mt-2 overflow-auto text-xs text-muted-foreground">{code}</pre>
             </div>
         );
     }
@@ -108,12 +97,11 @@ const MermaidBlock: React.FC<MermaidBlockProps> = ({ code }) => {
 };
 
 interface CodeBlockProps {
-  className?: string;
-  children?: React.ReactNode;
+    className?: string;
+    children?: React.ReactNode;
 }
 
 export const CodeBlock: React.FC<CodeBlockProps> = ({ className, children, ...props }) => {
-
     const [copied, setCopied] = useState(false);
 
     const match = /language-(\w+)/.exec(className || '');
@@ -156,35 +144,22 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({ className, children, ...pr
     }
 
     return (
-        <div className="relative group">
-            <div className="flex items-center justify-between pb-1 bg-gray-100 border-b border-gray-200 rounded-t-md">
-                <span className="text-xs text-gray-500 font-mono">
-                    {language || '代码'}
-                </span>
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 gap-1.5 text-xs text-gray-500 hover:text-gray-700 hover:bg-gray-200 opacity-0 group-hover:opacity-100 transition-opacity"
+        <div>
+            <div className="mb-2.5 flex items-center justify-between border-b border-foreground/10 pb-1.5 text-xs text-muted-foreground">
+                <span className="font-mono">{language || '代码'}</span>
+                <button
+                    type="button"
                     onClick={handleCopy}
+                    className="cursor-pointer transition-colors duration-100 hover:text-foreground"
                 >
-                    {copied ? (
-                        <>
-                            <Check className="h-3.5 w-3.5" />
-                            已复制
-                        </>
-                    ) : (
-                        <>
-                            <Copy className="h-3.5 w-3.5" />
-                            复制
-                        </>
-                    )}
-                </Button>
+                    {copied ? '已复制' : '复制'}
+                </button>
             </div>
             <code
-                className={`${className} block pt-1 py-4 rounded-t-none overflow-x-auto`}
+                className={`${className} block overflow-x-auto`}
                 style={{
                     scrollbarWidth: 'thin',
-                    scrollbarColor: '#d1d5db transparent',
+                    scrollbarColor: 'var(--border) transparent',
                 }}
                 {...props}
             >

@@ -1,32 +1,20 @@
 import type React from 'react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, Link } from 'react-router';
-import { motion } from 'framer-motion';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import remarkMath from 'remark-math';
-import rehypeRaw from 'rehype-raw';
-import rehypeHighlight from 'rehype-highlight';
-import rehypeKatex from 'rehype-katex';
 import { getDocDetail, createDoc, updateDoc, getTags } from '@/api';
 import { useApp } from '@/contexts/useApp';
 import { useModal } from '@/contexts/useModal';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { uploadFileToCOS } from '@/utils/cos';
 import { Loading } from '@/components/Loading';
-import { CodeBlock, PreBlock } from '@/components/CodeBlock';
-import { ImagePreview } from '@/components/ImagePreview';
+import { MarkdownContent } from '@/components/MarkdownContent';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { docDetailPath } from '@/routes';
+import { docDetailPath, pagePaths } from '@/routes';
 import type { TagInfo, EditDocRequest } from '@/types';
 import {
-    ArrowLeft,
     Bold,
     Italic,
     Strikethrough,
@@ -42,29 +30,28 @@ import {
     CheckSquare,
     Calculator,
     GitBranch,
-    Eye,
-    EyeOff,
-    Upload,
-    X,
 } from 'lucide-react';
-import 'highlight.js/styles/github.css';
-import 'katex/dist/katex.min.css';
 
 const ToolbarButton = ({
     icon: Icon,
     tooltip,
     onClick,
 }: {
-  icon: React.ElementType;
-  tooltip: string;
-  onClick: () => void;
+    icon: React.ElementType;
+    tooltip: string;
+    onClick: () => void;
 }) => (
     <TooltipProvider>
         <Tooltip>
             <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onClick}>
-                    <Icon className="h-4 w-4" />
-                </Button>
+                <button
+                    type="button"
+                    aria-label={tooltip}
+                    onClick={onClick}
+                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center text-muted-foreground transition-colors duration-100 hover:text-foreground"
+                >
+                    <Icon className="h-4 w-4 stroke-[1.6]" />
+                </button>
             </TooltipTrigger>
             <TooltipContent>
                 <p>{tooltip}</p>
@@ -114,7 +101,7 @@ export const DocEditor: React.FC<{ id?: string }> = ({ id }) => {
                     setIsPublic(doc.is_public);
                     setTags(doc.tags.map((t) => t));
                 } catch {
-                    navigate('/docs');
+                    navigate(pagePaths.home);
                 } finally {
                     setLoading(false);
                 }
@@ -411,248 +398,253 @@ export const DocEditor: React.FC<{ id?: string }> = ({ id }) => {
     }, []);
 
     if (loading) {
-        return <Loading fullPage text="加载中..." />;
+        return <Loading fullPage text="加载中…" />;
     }
 
+    const filteredTagSuggestions = allTags.filter(
+        (t) => !tags.includes(t.name) && t.name.toLowerCase().includes(tagInput.toLowerCase()),
+    );
+
     return (
-        <motion.div
-            className="flex flex-col h-[calc(100vh-3.5rem)]"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.3 }}
-        >
-            {/* 顶部 */}
-            <div className="flex items-center justify-between px-4 py-2 border-b bg-background h-14">
-                <div className="flex items-center gap-3 flex-1 min-w-0 mr-4">
-                    <Button asChild variant="ghost" size="icon" className="shrink-0">
-                        <Link to={id ? docDetailPath(id) : '/docs'}>
-                            <ArrowLeft className="h-4 w-4" />
-                        </Link>
-                    </Button>
-                    <Input
+        <div className="flex h-[calc(100vh-5.5rem)] min-h-[36rem] flex-col">
+            {/* 稿纸顶部标题行 */}
+            <header className="flex h-12 items-center justify-between gap-4 border-b border-foreground/15 pb-2">
+                <div className="flex min-w-0 flex-1 items-center gap-4">
+                    <Link
+                        to={id ? docDetailPath(id) : pagePaths.home}
+                        className="shrink-0 text-xs text-muted-foreground transition-colors duration-100 hover:text-foreground"
+                    >
+                        ← 返回
+                    </Link>
+                    <span aria-hidden className="h-3.5 w-px shrink-0 bg-foreground/18" />
+                    <input
                         type="text"
-                        placeholder="输入文章标题..."
-                        className="h-8"
+                        placeholder="无题…"
+                        className="w-full min-w-0 bg-transparent text-base font-bold text-foreground outline-none placeholder:font-normal placeholder:text-muted-foreground/60 sm:text-lg"
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                     />
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="md:hidden"
+
+                <div className="flex shrink-0 items-center gap-4 text-sm">
+                    <button
+                        type="button"
                         onClick={() => setShowPreview(!showPreview)}
+                        className="cursor-pointer text-muted-foreground transition-colors duration-100 hover:text-foreground md:hidden"
                     >
                         {showPreview ? '编辑' : '预览'}
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => navigate(-1)} disabled={saving}>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => navigate(-1)}
+                        disabled={saving}
+                        className="cursor-pointer text-muted-foreground transition-colors duration-100 hover:text-foreground disabled:opacity-40"
+                    >
                         取消
-                    </Button>
+                    </button>
                     <Button size="sm" onClick={handleSave} disabled={saving}>
-                        {saving ? '保存中...' : isEditing ? '更新' : '发布'}
+                        {saving ? '保存中…' : isEditing ? '更新' : '发布'}
                     </Button>
+                </div>
+            </header>
+
+            {/* 极简工具行 */}
+            <div className={cn('flex items-center gap-1 overflow-x-auto border-b border-foreground/12 py-1', showPreview && 'hidden')}>
+                <ToolbarButton icon={Bold} tooltip="粗体" onClick={() => insertMarkdown('**', '**')} />
+                <ToolbarButton icon={Italic} tooltip="斜体" onClick={() => insertMarkdown('*', '*')} />
+                <ToolbarButton icon={Strikethrough} tooltip="删除线" onClick={() => insertMarkdown('~~', '~~')} />
+                <span aria-hidden className="mx-1.5 h-3.5 w-px bg-foreground/15" />
+                <ToolbarButton icon={Heading2} tooltip="标题" onClick={() => insertMarkdown('## ')} />
+                <ToolbarButton icon={Quote} tooltip="引用" onClick={() => insertMarkdown('> ')} />
+                <span aria-hidden className="mx-1.5 h-3.5 w-px bg-foreground/15" />
+                <ToolbarButton icon={Code} tooltip="代码" onClick={() => insertMarkdown('`', '`')} />
+                <ToolbarButton icon={FileCode} tooltip="代码块" onClick={() => insertMarkdown('```\n', '\n```')} />
+                <ToolbarButton icon={LinkIcon} tooltip="链接" onClick={() => insertMarkdown('[', '](url)')} />
+                <ToolbarButton icon={Image} tooltip="图片" onClick={() => fileInputRef.current?.click()} />
+                <input
+                    type="file"
+                    ref={fileInputRef}
+                    className="hidden"
+                    accept="image/*"
+                    onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                            handleImageUpload(file);
+                            e.target.value = '';
+                        }
+                    }}
+                />
+                <ToolbarButton icon={Paperclip} tooltip="文件" onClick={() => fileUploadRef.current?.click()} />
+                <input
+                    type="file"
+                    ref={fileUploadRef}
+                    className="hidden"
+                    onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                            handleFileUpload(file);
+                            e.target.value = '';
+                        }
+                    }}
+                />
+                <span aria-hidden className="mx-1.5 h-3.5 w-px bg-foreground/15" />
+                <ToolbarButton icon={List} tooltip="无序列表" onClick={() => insertMarkdown('- ')} />
+                <ToolbarButton icon={ListOrdered} tooltip="有序列表" onClick={() => insertMarkdown('1. ')} />
+                <ToolbarButton icon={CheckSquare} tooltip="任务列表" onClick={() => insertMarkdown('- [ ] ')} />
+                <span aria-hidden className="mx-1.5 h-3.5 w-px bg-foreground/15" />
+                <ToolbarButton icon={Calculator} tooltip="数学公式" onClick={() => insertMarkdown('$', '$')} />
+                <ToolbarButton icon={GitBranch} tooltip="Mermaid图表" onClick={() => insertMarkdown('```mermaid\ngraph TD\n  A --> B\n', '\n```')} />
+            </div>
+
+            {/* 对开稿纸与校样区 */}
+            <div className="flex flex-1 overflow-hidden">
+                <div className={cn('flex min-w-0 flex-1 flex-col md:border-r md:border-foreground/12', showPreview ? 'hidden md:flex' : 'flex')}>
+                    <div className="pt-3 text-[11px] tracking-[0.12em] text-muted-foreground/70 md:pr-8">
+                        编辑
+                    </div>
+                    <textarea
+                        ref={textareaRef}
+                        className="flex-1 resize-none border-0 bg-transparent py-4 font-mono text-sm leading-[1.9] text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-0 md:pr-8"
+                        placeholder="开始写作…"
+                        value={content}
+                        onChange={(e) => setContent(e.target.value)}
+                        onKeyDown={handleKeyDown}
+                        onPaste={handlePaste}
+                        onDrop={handleDrop}
+                        onDragOver={(e) => e.preventDefault()}
+                    />
+                </div>
+                <div className={cn('flex min-w-0 flex-1 flex-col overflow-hidden', showPreview ? 'flex' : 'hidden md:flex')}>
+                    <div className="pt-3 text-[11px] tracking-[0.12em] text-muted-foreground/70 md:pl-8">
+                        预览
+                    </div>
+                    <div className="flex-1 overflow-auto py-4 md:pl-8">
+                        <MarkdownContent content={content || '*开始输入内容查看预览…*'} />
+                    </div>
                 </div>
             </div>
 
-            {/* 正文 */}
-            <div className="flex flex-col flex-1 overflow-hidden">
-                {/* 工具栏 */}
-                <div className={cn('flex items-center gap-1 px-4 py-2 border-b bg-muted/50 overflow-x-auto', showPreview && 'hidden')}>
-                    <div className="flex items-center gap-0.5">
-                        <ToolbarButton icon={Bold} tooltip="粗体" onClick={() => insertMarkdown('**', '**')} />
-                        <ToolbarButton icon={Italic} tooltip="斜体" onClick={() => insertMarkdown('*', '*')} />
-                        <ToolbarButton icon={Strikethrough} tooltip="删除线" onClick={() => insertMarkdown('~~', '~~')} />
-                    </div>
-                    <Separator orientation="vertical" className="h-6" />
-                    <div className="flex items-center gap-0.5">
-                        <ToolbarButton icon={Heading2} tooltip="标题" onClick={() => insertMarkdown('## ')} />
-                        <ToolbarButton icon={Quote} tooltip="引用" onClick={() => insertMarkdown('> ')} />
-                    </div>
-                    <Separator orientation="vertical" className="h-6" />
-                    <div className="flex items-center gap-0.5">
-                        <ToolbarButton icon={Code} tooltip="代码" onClick={() => insertMarkdown('`', '`')} />
-                        <ToolbarButton icon={FileCode} tooltip="代码块" onClick={() => insertMarkdown('```\n', '\n```')} />
-                        <ToolbarButton icon={LinkIcon} tooltip="链接" onClick={() => insertMarkdown('[', '](url)')} />
-                        <ToolbarButton icon={Image} tooltip="图片" onClick={() => fileInputRef.current?.click()} />
-                        <input
-                            type="file"
-                            ref={fileInputRef}
-                            className="hidden"
-                            accept="image/*"
-                            onChange={(e) => {
-                                const file = e.target.files?.[0];
-                                if (file) {
-                                    handleImageUpload(file);
-                                    e.target.value = '';
-                                }
-                            }}
-                        />
-                        <ToolbarButton icon={Paperclip} tooltip="文件" onClick={() => fileUploadRef.current?.click()} />
-                        <input
-                            type="file"
-                            ref={fileUploadRef}
-                            className="hidden"
-                            onChange={(e) => {
-                                const file = e.target.files?.[0];
-                                if (file) {
-                                    handleFileUpload(file);
-                                    e.target.value = '';
-                                }
-                            }}
-                        />
-                    </div>
-                    <Separator orientation="vertical" className="h-6" />
-                    <div className="flex items-center gap-0.5">
-                        <ToolbarButton icon={List} tooltip="无序列表" onClick={() => insertMarkdown('- ')} />
-                        <ToolbarButton icon={ListOrdered} tooltip="有序列表" onClick={() => insertMarkdown('1. ')} />
-                        <ToolbarButton icon={CheckSquare} tooltip="任务列表" onClick={() => insertMarkdown('- [ ] ')} />
-                    </div>
-                    <Separator orientation="vertical" className="h-6" />
-                    <div className="flex items-center gap-0.5">
-                        <ToolbarButton icon={Calculator} tooltip="数学公式" onClick={() => insertMarkdown('$', '$')} />
-                        <ToolbarButton icon={GitBranch} tooltip="Mermaid图表" onClick={() => insertMarkdown('```mermaid\ngraph TD\n  A --> B\n', '\n```')} />
-                    </div>
-                </div>
-
-                {/* 编辑区域 */}
-                <div className="flex flex-1 overflow-hidden">
-                    <div className={cn('flex flex-col flex-1 min-w-0 border-r', showPreview ? 'hidden md:flex' : 'flex')}>
-                        <div className="px-4 py-2 text-sm font-medium text-muted-foreground border-b bg-muted/30">
-                            编辑
+            {/* 底部文稿属性 */}
+            <div className={cn('border-t border-foreground/15 py-4', showPreview && 'hidden')}>
+                <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
+                    <div className="min-w-[200px] flex-1">
+                        <div className="flex items-center justify-between">
+                            <label className="text-[11px] tracking-[0.08em] text-muted-foreground">头图 URL</label>
+                            {canUpload && (
+                                <label className="cursor-pointer text-xs text-primary underline decoration-primary/40 underline-offset-4 transition-colors duration-100 hover:decoration-primary">
+                                    上传图片
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        className="hidden"
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            if (file) {
+                                                handleHeaderImageUpload(file);
+                                            }
+                                        }}
+                                    />
+                                </label>
+                            )}
                         </div>
-                        <textarea
-                            ref={textareaRef}
-                            className="flex-1 p-4 resize-none border-0 focus:outline-none focus:ring-0 bg-background font-mono text-sm"
-                            placeholder="开始写作..."
-                            value={content}
-                            onChange={(e) => setContent(e.target.value)}
-                            onKeyDown={handleKeyDown}
-                            onPaste={handlePaste}
-                            onDrop={handleDrop}
+                        <Input
+                            type="url"
+                            className="h-8 text-sm"
+                            placeholder="https://example.com/image.jpg"
+                            value={headerImg}
+                            onChange={(e) => setHeaderImg(e.target.value)}
+                            onPaste={handleHeaderImagePaste}
+                            onDrop={handleHeaderImageDrop}
                             onDragOver={(e) => e.preventDefault()}
                         />
                     </div>
-                    <div className={cn('flex flex-col flex-1 min-w-0 overflow-hidden', showPreview ? 'flex' : 'hidden md:flex')}>
-                        <div className="px-4 py-2 text-sm font-medium text-muted-foreground border-b bg-muted/30">
-                            预览
-                        </div>
-                        <div className="flex-1 overflow-auto p-4 prose prose-neutral dark:prose-invert max-w-none">
-                            <ReactMarkdown
-                                remarkPlugins={[remarkGfm, remarkMath]}
-                                rehypePlugins={[rehypeRaw, rehypeHighlight, rehypeKatex]}
-                                components={{ code: CodeBlock, pre: PreBlock, img: ImagePreview }}
+
+                    <div className="min-w-[200px] flex-1">
+                        <label className="block text-[11px] tracking-[0.08em] text-muted-foreground">标签</label>
+                        <div className="relative">
+                            <div
+                                className="flex min-h-8 max-h-20 w-full cursor-text flex-wrap items-center gap-x-3 gap-y-1 overflow-y-auto border-b border-foreground/25 py-1 text-sm transition-colors duration-100 focus-within:border-foreground"
+                                onClick={() => setShowTagSuggestions(true)}
                             >
-                                {content || '*开始输入内容查看预览...*'}
-                            </ReactMarkdown>
+                                {tags.map((tag) => (
+                                    <span key={tag} className="inline-flex items-center gap-1 text-sm text-foreground">
+                                        <span>#{tag}</span>
+                                        <button
+                                            type="button"
+                                            aria-label={`移除 ${tag}`}
+                                            className="cursor-pointer text-muted-foreground transition-colors duration-100 hover:text-destructive"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleRemoveTag(tag);
+                                            }}
+                                        >
+                                            ×
+                                        </button>
+                                    </span>
+                                ))}
+                                <input
+                                    type="text"
+                                    className="min-w-24 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/75"
+                                    placeholder={tags.length === 0 ? '输入标签后按回车…' : ''}
+                                    value={tagInput}
+                                    onChange={(e) => setTagInput(e.target.value)}
+                                    onKeyDown={handleAddTag}
+                                    onFocus={() => setShowTagSuggestions(true)}
+                                />
+                            </div>
+                            {showTagSuggestions && (
+                                <>
+                                    <div className="fixed inset-0 z-10" onClick={() => setShowTagSuggestions(false)} />
+                                    <div className="paper-slip absolute bottom-full left-0 right-0 z-50 mb-2 max-h-56 overflow-auto py-1" style={{ minWidth: 200 }}>
+                                        {filteredTagSuggestions.map((tag) => (
+                                            <button
+                                                key={tag.id}
+                                                type="button"
+                                                className="flex w-full cursor-pointer items-center gap-1.5 px-3 py-1.5 text-left text-sm text-foreground transition-colors duration-100 hover:bg-foreground/[0.05]"
+                                                onClick={() => handleSelectTag(tag.name)}
+                                            >
+                                                <span className="text-muted-foreground">#</span>
+                                                <span>{tag.name}</span>
+                                            </button>
+                                        ))}
+                                        {filteredTagSuggestions.length === 0 && (
+                                            <div className="px-3 py-1.5 text-sm text-muted-foreground">
+                                                {tagInput ? `按回车创建 “${tagInput}”` : '输入以创建标签'}
+                                            </div>
+                                        )}
+                                    </div>
+                                </>
+                            )}
                         </div>
                     </div>
-                </div>
 
-                {/* 文档属性 */}
-                <div className={cn('border-t bg-muted/30 p-4', showPreview && 'hidden')}>
-                    <div className="flex flex-wrap gap-4">
-                        <div className="flex-1 min-w-50 space-y-2 h-10">
-                            <label className="text-sm font-medium">头图 URL</label>
-                            <div className="flex gap-2 h-full">
-                                <Input
-                                    type="url"
-                                    className="h-10"
-                                    placeholder="https://example.com/image.jpg"
-                                    value={headerImg}
-                                    onChange={(e) => setHeaderImg(e.target.value)}
-                                    onPaste={handleHeaderImagePaste}
-                                    onDrop={handleHeaderImageDrop}
-                                    onDragOver={(e) => e.preventDefault()}
-                                />
-                                {canUpload && (
-                                    <Button variant="outline" size="icon" asChild className="shrink-0 h-full">
-                                        <label className="cursor-pointer">
-                                            <Upload className="h-4 w-4" />
-                                            <input
-                                                type="file"
-                                                accept="image/*"
-                                                className="hidden"
-                                                onChange={(e) => {
-                                                    const file = e.target.files?.[0];
-                                                    if (file) {
-                                                        handleHeaderImageUpload(file);
-                                                    }
-                                                }}
-                                            />
-                                        </label>
-                                    </Button>
+                    <div className="space-y-1">
+                        <span className="block text-[11px] tracking-[0.08em] text-muted-foreground">可见性</span>
+                        <div className="flex h-8 items-center gap-4 text-sm">
+                            <button
+                                type="button"
+                                onClick={() => setIsPublic(true)}
+                                className={cn(
+                                    'cursor-pointer pb-0.5 transition-colors duration-100',
+                                    isPublic
+                                        ? 'border-b border-foreground font-semibold text-foreground'
+                                        : 'text-muted-foreground hover:text-foreground',
                                 )}
-                            </div>
-                        </div>
-                        <div className="flex-1 min-w-[200px] space-y-2">
-                            <label className="text-sm font-medium">标签</label>
-                            <div className="relative">
-                                <div
-                                    className="flex flex-wrap items-center gap-2 h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm cursor-text overflow-y-auto"
-                                    onClick={() => setShowTagSuggestions(true)}
-                                >
-                                    {tags.map((tag) => (
-                                        <Badge key={tag} variant="secondary" className="gap-1">
-                                            {tag}
-                                            <button
-                                                className="hover:text-destructive"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    handleRemoveTag(tag);
-                                                }}
-                                            >
-                                                <X className="h-3 w-3" />
-                                            </button>
-                                        </Badge>
-                                    ))}
-                                    <input
-                                        type="text"
-                                        className="flex-1 min-w-20 bg-transparent outline-none placeholder:text-muted-foreground"
-                                        placeholder={tags.length === 0 ? '输入标签后按回车...' : ''}
-                                        value={tagInput}
-                                        onChange={(e) => setTagInput(e.target.value)}
-                                        onKeyDown={handleAddTag}
-                                        onFocus={() => setShowTagSuggestions(true)}
-                                    />
-                                </div>
-                                {showTagSuggestions && (
-                                    <>
-                                        <div className="fixed inset-0 z-10" onClick={() => setShowTagSuggestions(false)} />
-                                        <div className="absolute bottom-full left-0 right-0 mb-1 max-h-64 overflow-auto rounded-md border bg-popover shadow-md z-50" style={{ minWidth: 200 }}>
-                                            {allTags
-                                                ?.filter((t) => !tags.includes(t.name) && t.name.toLowerCase().includes(tagInput.toLowerCase()))
-                                                .map((tag) => (
-                                                    <button
-                                                        key={tag.id}
-                                                        className="w-full px-3 py-2 text-left text-sm hover:bg-accent"
-                                                        onClick={() => handleSelectTag(tag.name)}
-                                                    >
-                                                        {tag.name}
-                                                    </button>
-                                                ))}
-                                            {allTags?.filter((t) => !tags.includes(t.name) && t.name.toLowerCase().includes(tagInput.toLowerCase())).length === 0 && (
-                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                    {tagInput ? `${'按回车创建'} "${tagInput}"` : '输入以创建标签'}
-                                                </div>
-                                            )}
-                                        </div>
-                                    </>
+                            >
+                                公开
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setIsPublic(false)}
+                                className={cn(
+                                    'cursor-pointer pb-0.5 transition-colors duration-100',
+                                    !isPublic
+                                        ? 'border-b border-destructive font-semibold text-destructive'
+                                        : 'text-muted-foreground hover:text-foreground',
                                 )}
-                            </div>
-                        </div>
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium">可见性</label>
-                            <ToggleGroup type="single" value={isPublic ? 'public' : 'private'} onValueChange={(v) => v && setIsPublic(v === 'public')} className="border rounded-lg p-0.5 bg-muted/50 h-10">
-                                <ToggleGroupItem value="public" className="gap-1 h-full data-[state=on]:bg-green-500 data-[state=on]:text-white data-[state=on]:shadow-sm">
-                                    <Eye className="h-4 w-4" />
-                                    公开
-                                </ToggleGroupItem>
-                                <ToggleGroupItem value="private" className="gap-1 h-full data-[state=on]:bg-orange-500 data-[state=on]:text-white data-[state=on]:shadow-sm">
-                                    <EyeOff className="h-4 w-4" />
-                                    私密
-                                </ToggleGroupItem>
-                            </ToggleGroup>
+                            >
+                                私密
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -660,16 +652,17 @@ export const DocEditor: React.FC<{ id?: string }> = ({ id }) => {
 
             {/* 上传进度 */}
             {uploadProgress !== null && (
-                <div className="fixed bottom-4 right-4 bg-card border rounded-lg shadow-lg p-4 min-w-[200px]">
-                    <div className="text-sm mb-2">
-                        上传中... {uploadProgress}%
+                <div className="paper-slip fixed bottom-5 right-6 min-w-[200px] px-4 py-3">
+                    <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+                        <span>上传中…</span>
+                        <span className="tabular-nums text-foreground">{uploadProgress}%</span>
                     </div>
-                    <div className="h-2 bg-muted rounded-full overflow-hidden">
-                        <div className="h-full bg-primary transition-all duration-200" style={{ width: `${uploadProgress}%` }} />
+                    <div className="h-px bg-foreground/15">
+                        <div className="h-full bg-foreground" style={{ width: `${uploadProgress}%` }} />
                     </div>
                 </div>
             )}
-        </motion.div>
+        </div>
     );
 };
 
