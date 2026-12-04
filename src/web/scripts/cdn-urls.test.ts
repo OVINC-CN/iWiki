@@ -30,6 +30,10 @@ test('all registered page routes use fixed paths and share the CDN manifest', ()
     function visit(node: ts.Node) {
         if (ts.isJsxAttribute(node) && node.name.getText(source) === 'path') {
             const value = node.initializer;
+            // 允许兜底 404 通配路由，不纳入 CDN 固定路径清单。
+            if (value && ts.isStringLiteral(value) && value.text === '*') {
+                return;
+            }
             assert.ok(value && ts.isJsxExpression(value));
             const expression = value.expression;
             assert.ok(expression && ts.isPropertyAccessExpression(expression));

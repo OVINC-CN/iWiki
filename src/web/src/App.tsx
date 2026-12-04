@@ -7,6 +7,7 @@ import { DocDetail } from '@/pages/DocDetail';
 import { DocEditor } from '@/pages/DocEditor';
 import { Button } from '@/components/ui/button';
 import { Forbidden } from '@/pages/Forbidden';
+import { NotFound } from '@/pages/NotFound';
 import { Login } from '@/pages/Login';
 import { LoginCallback } from '@/pages/LoginCallback';
 import { pagePaths } from '@/routes';
@@ -67,6 +68,7 @@ function App() {
                 <Route path={pagePaths.docNew} element={<DocEditor />} />
                 <Route path={pagePaths.docDetail} element={<DocRoute />} />
                 <Route path={pagePaths.docEdit} element={<DocRoute edit />} />
+                <Route path="*" element={<NotFound />} />
             </Route>
         </Routes>
     );
