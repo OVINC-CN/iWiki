@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useLayoutEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router';
 import { getDocDetail, createDoc, updateDoc, getTags } from '@/api';
 import { useApp } from '@/contexts/useApp';
@@ -11,6 +11,7 @@ import { MarkdownContent } from '@/components/MarkdownContent';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 import { docDetailPath, pagePaths } from '@/routes';
 import type { TagInfo, EditDocRequest } from '@/types';
@@ -31,6 +32,8 @@ import {
     Calculator,
     GitBranch,
 } from 'lucide-react';
+
+type EditorView = 'edit' | 'preview' | 'split';
 
 const ToolbarButton = ({
     icon: Icon,
@@ -60,6 +63,105 @@ const ToolbarButton = ({
     </TooltipProvider>
 );
 
+function EditorPanes({
+    view,
+    textareaRef,
+    textareaProps,
+}: {
+    view: EditorView;
+    textareaRef: React.RefObject<HTMLTextAreaElement | null>;
+    textareaProps: React.ComponentPropsWithoutRef<'textarea'> & { value: string };
+}) {
+    const previewRef = useRef<HTMLDivElement>(null);
+    const syncedScroll = useRef<{ element: HTMLElement; top: number } | null>(null);
+    const isSplit = view === 'split';
+
+    const syncScroll = useCallback((source: HTMLElement | null, target: HTMLElement | null) => {
+        if (!source?.clientHeight || !target?.clientHeight) {
+            return;
+        }
+
+        // 忽略联动产生的滚动事件，避免两栏反复修正位置。
+        const synced = syncedScroll.current;
+        if (synced?.element === source) {
+            syncedScroll.current = null;
+            if (source.scrollTop === synced.top) {
+                return;
+            }
+        }
+
+        const sourceRange = source.scrollHeight - source.clientHeight;
+        const targetRange = target.scrollHeight - target.clientHeight;
+        if (sourceRange <= 0 || targetRange <= 0) {
+            return;
+        }
+
+        const progress = Math.min(1, Math.max(0, source.scrollTop / sourceRange));
+        const previousTop = target.scrollTop;
+        target.scrollTop = progress * targetRange;
+        if (target.scrollTop !== previousTop) {
+            syncedScroll.current = { element: target, top: target.scrollTop };
+        }
+    }, []);
+
+    useLayoutEffect(() => {
+        syncedScroll.current = null;
+        if (isSplit) {
+            syncScroll(textareaRef.current, previewRef.current);
+        }
+    }, [isSplit, syncScroll, textareaRef]);
+
+    return (
+        <div className="flex min-h-0 flex-1">
+            <div className={cn(
+                'min-w-0 flex-1 flex-col',
+                view === 'preview' ? 'hidden' : 'flex',
+                isSplit && 'md:border-r md:border-foreground/12 md:pr-8',
+            )}>
+                {isSplit && (
+                    <div className="hidden pt-3 text-xs text-muted-foreground md:block">
+                        编辑
+                    </div>
+                )}
+                <textarea
+                    {...textareaProps}
+                    ref={textareaRef}
+                    aria-label="文章内容"
+                    className="min-h-0 flex-1 resize-none border-0 bg-transparent py-4 font-mono text-sm leading-[1.9] text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-0"
+                    placeholder="开始写作…"
+                    onScroll={isSplit
+                        ? (e) => syncScroll(e.currentTarget, previewRef.current)
+                        : undefined}
+                />
+            </div>
+            {view !== 'edit' && (
+                <div className={cn(
+                    'min-w-0 flex-1 flex-col',
+                    isSplit ? 'hidden md:flex md:pl-8' : 'flex',
+                )}>
+                    {isSplit && (
+                        <div className="pt-3 text-xs text-muted-foreground">预览</div>
+                    )}
+                    <div
+                        ref={previewRef}
+                        className={cn('py-4', isSplit && 'min-h-0 flex-1 overflow-auto')}
+                        role={isSplit ? 'region' : undefined}
+                        aria-label={isSplit ? '预览' : undefined}
+                        tabIndex={isSplit ? 0 : undefined}
+                        onScroll={isSplit
+                            ? (e) => syncScroll(e.currentTarget, textareaRef.current)
+                            : undefined}
+                    >
+                        <MarkdownContent
+                            content={textareaProps.value || '*开始输入内容查看预览…*'}
+                        />
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
 export const DocEditor: React.FC<{ id?: string }> = ({ id }) => {
     const navigate = useNavigate();
     const { hasPermission } = useApp();
@@ -83,8 +185,10 @@ export const DocEditor: React.FC<{ id?: string }> = ({ id }) => {
     const [tagInput, setTagInput] = useState('');
     const [allTags, setAllTags] = useState<TagInfo[]>([]);
 
-    const [showPreview, setShowPreview] = useState(false);
+    const [view, setView] = useState<EditorView>('edit');
     const [showTagSuggestions, setShowTagSuggestions] = useState(false);
+
+    const isPreview = view === 'preview';
 
     useDocumentTitle(isEditing && title ? title : '写文章');
 
@@ -406,7 +510,7 @@ export const DocEditor: React.FC<{ id?: string }> = ({ id }) => {
     );
 
     return (
-        <div className="flex h-[calc(100vh-5.5rem)] min-h-[36rem] flex-col">
+        <div className={cn('flex flex-col', !isPreview && 'h-[calc(100vh-5.5rem)] min-h-[36rem]')}>
             {/* 稿纸顶部标题行 */}
             <header className="flex h-12 items-center justify-between gap-4 border-b border-foreground/15 pb-2">
                 <div className="flex min-w-0 flex-1 items-center gap-4">
@@ -427,12 +531,35 @@ export const DocEditor: React.FC<{ id?: string }> = ({ id }) => {
                 </div>
 
                 <div className="flex shrink-0 items-center gap-4 text-sm">
+                    <ToggleGroup
+                        type="single"
+                        size="sm"
+                        variant="outline"
+                        aria-label="文稿视图"
+                        className="hidden md:flex"
+                        value={view}
+                        onValueChange={(value) => {
+                            if (value === 'edit' || value === 'preview' || value === 'split') {
+                                setView(value);
+                            }
+                        }}
+                    >
+                        <ToggleGroupItem value="edit" className="data-[state=on]:bg-accent">
+                            编辑
+                        </ToggleGroupItem>
+                        <ToggleGroupItem value="preview" className="data-[state=on]:bg-accent">
+                            预览
+                        </ToggleGroupItem>
+                        <ToggleGroupItem value="split" className="data-[state=on]:bg-accent">
+                            分栏
+                        </ToggleGroupItem>
+                    </ToggleGroup>
                     <button
                         type="button"
-                        onClick={() => setShowPreview(!showPreview)}
+                        onClick={() => setView(isPreview ? 'edit' : 'preview')}
                         className="cursor-pointer text-muted-foreground transition-colors duration-100 hover:text-foreground md:hidden"
                     >
-                        {showPreview ? '编辑' : '预览'}
+                        {isPreview ? '编辑' : '预览'}
                     </button>
                     <button
                         type="button"
@@ -449,7 +576,10 @@ export const DocEditor: React.FC<{ id?: string }> = ({ id }) => {
             </header>
 
             {/* 极简工具行 */}
-            <div className={cn('flex items-center gap-1 overflow-x-auto border-b border-foreground/12 py-1', showPreview && 'hidden')}>
+            <div className={cn(
+                'flex items-center gap-1 overflow-x-auto border-b border-foreground/12 py-1',
+                isPreview && 'hidden',
+            )}>
                 <ToolbarButton icon={Bold} tooltip="粗体" onClick={() => insertMarkdown('**', '**')} />
                 <ToolbarButton icon={Italic} tooltip="斜体" onClick={() => insertMarkdown('*', '*')} />
                 <ToolbarButton icon={Strikethrough} tooltip="删除线" onClick={() => insertMarkdown('~~', '~~')} />
@@ -496,36 +626,21 @@ export const DocEditor: React.FC<{ id?: string }> = ({ id }) => {
                 <ToolbarButton icon={GitBranch} tooltip="Mermaid图表" onClick={() => insertMarkdown('```mermaid\ngraph TD\n  A --> B\n', '\n```')} />
             </div>
 
-            {/* 对开稿纸与校样区 */}
-            <div className="flex flex-1 overflow-hidden">
-                <div className={cn('flex min-w-0 flex-1 flex-col md:border-r md:border-foreground/12', showPreview ? 'hidden md:flex' : 'flex')}>
-                    <div className="pt-3 text-[11px] tracking-[0.12em] text-muted-foreground/70 md:pr-8">
-                        编辑
-                    </div>
-                    <textarea
-                        ref={textareaRef}
-                        className="flex-1 resize-none border-0 bg-transparent py-4 font-mono text-sm leading-[1.9] text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-0 md:pr-8"
-                        placeholder="开始写作…"
-                        value={content}
-                        onChange={(e) => setContent(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        onPaste={handlePaste}
-                        onDrop={handleDrop}
-                        onDragOver={(e) => e.preventDefault()}
-                    />
-                </div>
-                <div className={cn('flex min-w-0 flex-1 flex-col overflow-hidden', showPreview ? 'flex' : 'hidden md:flex')}>
-                    <div className="pt-3 text-[11px] tracking-[0.12em] text-muted-foreground/70 md:pl-8">
-                        预览
-                    </div>
-                    <div className="flex-1 overflow-auto py-4 md:pl-8">
-                        <MarkdownContent content={content || '*开始输入内容查看预览…*'} />
-                    </div>
-                </div>
-            </div>
+            <EditorPanes
+                view={view}
+                textareaRef={textareaRef}
+                textareaProps={{
+                    value: content,
+                    onChange: (e) => setContent(e.target.value),
+                    onKeyDown: handleKeyDown,
+                    onPaste: handlePaste,
+                    onDrop: handleDrop,
+                    onDragOver: (e) => e.preventDefault(),
+                }}
+            />
 
             {/* 底部文稿属性 */}
-            <div className={cn('border-t border-foreground/15 py-4', showPreview && 'hidden')}>
+            <div className={cn('border-t border-foreground/15 py-4', isPreview && 'hidden')}>
                 <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
                     <div className="min-w-[200px] flex-1">
                         <div className="flex items-center justify-between">
