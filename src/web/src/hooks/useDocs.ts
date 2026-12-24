@@ -91,7 +91,17 @@ export const useDocs = ({ size = 12, tags, keywords }: UseDocsParams = {}) => {
         }
     }, [hasMore, loadPage]);
 
-    return { docs, total, loading, loadingMore, hasMore, error, loadMore };
+    const removeDoc = useCallback((id: string) => {
+        setDocs((prev) => {
+            const next = prev.filter((item) => item.id !== id);
+            if (next.length !== prev.length) {
+                setTotal((count) => Math.max(0, count - 1));
+            }
+            return next;
+        });
+    }, []);
+
+    return { docs, total, loading, loadingMore, hasMore, error, loadMore, removeDoc };
 };
 
 export const useBoundTags = () => {
