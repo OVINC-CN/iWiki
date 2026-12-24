@@ -1,17 +1,76 @@
+import type React from 'react';
+import { useCallback, useRef } from 'react';
 import { Link } from 'react-router';
+import { cn } from '@/lib/utils';
 import { docDetailPath } from '@/routes';
 import type { DocList } from '@/types';
 import { formatDateShort } from '@/utils/date';
+import {
+    toRectBox,
+    type DocModalOrigin,
+    type ModalOriginSnapshot,
+} from '@/utils/modalTransition';
 
-export function DocListItem({ doc }: { doc: DocList }) {
+interface DocListItemProps {
+    doc: DocList;
+    onOpen?: (doc: DocList, origin: DocModalOrigin) => void;
+    hiddenForModal?: boolean;
+}
+
+export function DocListItem({ doc, onOpen, hiddenForModal = false }: DocListItemProps) {
+    const itemRef = useRef<HTMLLIElement>(null);
+    const titleRef = useRef<HTMLHeadingElement>(null);
     const author = doc.owner_nick_name || doc.owner;
 
+    const captureSnapshot = useCallback((): ModalOriginSnapshot | null => {
+        const itemEl = itemRef.current;
+        const titleEl = titleRef.current;
+        if (!itemEl || !titleEl) {
+            return null;
+        }
+        const titleFontSize = parseFloat(window.getComputedStyle(titleEl).fontSize) || 17;
+        return {
+            itemRect: toRectBox(itemEl.getBoundingClientRect()),
+            titleRect: toRectBox(titleEl.getBoundingClientRect()),
+            titleFontSize,
+        };
+    }, []);
+
+    const handleClick = useCallback(
+        (e: React.MouseEvent<HTMLAnchorElement>) => {
+            if (!onOpen) {
+                return;
+            }
+            // 保留中键、修饰键点击的浏览器原生新标签页行为。
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+                return;
+            }
+            const snapshot = captureSnapshot();
+            if (!snapshot) {
+                return;
+            }
+            e.preventDefault();
+            onOpen(doc, {
+                snapshot,
+                getCurrentSnapshot: captureSnapshot,
+            });
+        },
+        [captureSnapshot, doc, onOpen],
+    );
+
     return (
-        <li className="border-b border-foreground/12">
+        <li
+            ref={itemRef}
+            className={cn(
+                'border-b border-foreground/12',
+                hiddenForModal && 'pointer-events-none opacity-0',
+            )}
+        >
             <Link
                 to={docDetailPath(doc.id)}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={handleClick}
                 className="group flex items-start justify-between gap-6 py-6"
             >
                 <div className="min-w-0 flex-1">
@@ -29,7 +88,10 @@ export function DocListItem({ doc }: { doc: DocList }) {
                         )}
                     </div>
 
-                    <h2 className="mt-2 break-words text-base font-semibold leading-snug text-foreground transition-colors duration-100 group-hover:text-primary group-hover:underline group-hover:decoration-primary/35 group-hover:underline-offset-4 sm:text-[1.0625rem]">
+                    <h2
+                        ref={titleRef}
+                        className="mt-2 break-words text-base font-semibold leading-snug text-foreground transition-colors duration-100 group-hover:text-primary group-hover:underline group-hover:decoration-primary/35 group-hover:underline-offset-4 sm:text-[1.0625rem]"
+                    >
                         {doc.title}
                     </h2>
 
